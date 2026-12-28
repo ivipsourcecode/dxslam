@@ -1,0 +1,32 @@
+CRITERION - written 2026-12-28, before any run of DXSLAM or ORB-SLAM2.
+
+Target: paper Table II, ATE RMSE [m], ORB-SLAM2 / DS-SLAM / DXSLAM
+  fr3 walking_xyz     0.7521 / 0.0247 / 0.3088
+  fr3 walking_static  0.3900 / 0.0081 / 0.0167
+  fr3 walking_half    0.4863 / 0.0303 / 0.0759
+  fr3 sitting_static  0.0087 / 0.0065 / 0.0068
+  fr3 sitting_half    0.0208 / 0.0150 / 0.0153
+
+Procedure: released code at da22f51 with its own features (HF-Net model and vocabulary of release 1.0.0,
+getFeature.py unchanged) and ORB-SLAM2 (raulmur f2e6f51), both with ORB-SLAM2's TUM3.yaml and the same
+RGB-depth association list, 5 repetitions per sequence and system (the paper gives no number of runs).
+All repetitions are reported, with median and min-max. No repetition is discarded.
+Metric: position RMSE after SE(3) alignment without scale, association within 0.02 s, on CameraTrajectory.txt
+(all tracked frames). The keyframe ATE is reported as information; the paper does not say which it used.
+Coverage = frames with a pose / frames in the association list. A run is valid only with coverage >= 90 %, no
+crash. An invalid run is a FAILURE: it counts as infinite error when the median is taken.
+
+Cell reproduced: at least 3 of 5 runs valid, and median ATE
+  sitting_static, sitting_half, walking_static: <= max(1.5 x paper, paper + 0.01 m)
+  walking_xyz, walking_half: <= 2 x paper (dynamic scenes vary a lot between runs)
+A lower error than the paper also counts as reproduced, but is reported.
+Ordering claim: median DXSLAM < median ORB-SLAM2 in the three walking sequences. If the ORB-SLAM2 run-to-run
+range overlaps the DXSLAM range, that is said; the median decides.
+
+success:        ordering claim holds in 3/3 walking sequences and at least 4/5 DXSLAM cells reproduced.
+partial:        the system runs and at least one of the two parts holds in part (ordering in >= 1 walking
+                sequence, or >= 1 cell reproduced), but not enough for success.
+not_replicable: no cell reproduced and no ordering, or model/vocabulary/data cannot be obtained.
+Secondary, never counted: any variant with changed code (for example the search radius of GitHub issue 27).
+Not tested: Figs. 2-5 and Table I (OpenLORIS-Scene by request, City Center/New College), Table III (runtime,
+OpenVINO on an Intel NUC), and the DS-SLAM column.
