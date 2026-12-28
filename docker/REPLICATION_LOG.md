@@ -117,13 +117,17 @@ About one hour for the features and 90 minutes for the 50 runs. For a short chec
 
 ## Reviewer note (2026-12-28)
 
-Errors of all 50 counted runs and of the diagnostic builds were recomputed from the trajectories with separate code and agree. A mix-up between images and features was excluded: `rgbd_tum` reads the features by the timestamp of each image, not by position in the list. Even without the 90 % rule only `sitting_static` would meet its limit among the sequences tracked by the released code to 87 % or more. `docker/build_variant.sh` is newer than the image that was tested; the counted results do not use it.
+Errors of all 50 counted runs and of the diagnostic builds were recomputed from the trajectories with separate code and
+agree. A mix-up between images and features was excluded: `rgbd_tum` reads the features by the timestamp of each image,
+not by position in the list. Even without the 90 % rule only `sitting_static` would meet its limit among the sequences
+tracked by the released code to 87 % or more. `docker/build_variant.sh` is newer than the image that was tested; the
+counted results do not use it.
 
 ## Second computer (2026-12-28)
 
-The systems of the demo and seven variants were run on a second, shared computer (2 CPU cores, load 3 to 20). The variants, the number of
-runs and the decision rules were written before the first run. All 128 runs of the table (107 planned, 21 later) ended with exit code 0, none was
-repeated or left out. The ATE of all trajectories was computed with two separate programs, with the same values.
+The systems of the demo and seven variants were run on a second, shared computer (2 CPU cores, load 3 to
+20, 36 at the end of the last run). The variants, the number of runs and the decision rules were written before the first
+run. All 128 runs of the table (107 planned, 21 later) ended with exit code 0, none was repeated or left out. The ATE of all trajectories was computed with two separate programs, with the same values.
 
 Settings of the authors. `cedrusx/dxslam-1`, the fork of a co-author of the paper, has scripts for TUM of April 2021:
 `TUM3.yaml` has the same values as ORB-SLAM2's file, `getFeature.py` and the C++ code are unchanged, and `run_tum.sh` uses
@@ -162,15 +166,33 @@ What this shows:
   reached with this code after a one-line change, and the limit of 2 cores is a part of the difference seen here.
   walking_xyz is still lost with both changes (19-28 %). The other three sequences were not run with both.
 - With the window of issue 27 and tracked frames only, 4/5 cells are within the limits, and three of them are close to the
-  paper. Three of the four come from runs that lost tracking, so this is not a reproduction, but it is the nearest
-  setting to Table II that was found.
+  paper. Three of the four come from runs that lost tracking, so this is not a reproduction.
 - In all 16 runs of head and aug2020, tracking on walking_xyz is lost for the first time at frame 165-167 or 205-207 of
   827, and later only short pieces are recovered. ORB-SLAM2 with the same images keeps tracking there in 2 of 3 runs.
-- More time for the mapping thread helps (walking_xyz: 52-56 % of the frames instead of 24-27 %), so the limit of 2 cores has an effect, but it does not
-  prevent the loss.
+- More time for the mapping thread helps (walking_xyz: 52-56 % of the frames instead of 24-27 %), so the limit of 2 cores
+  has an effect, but it does not prevent the loss.
 - The mean and median tracking times that the user of issue 4 posted for walking_xyz in August 2020 (0.285 s and 0.369 s)
   are those of the runs here that lose tracking (0.287 s and 0.359 s), so that user probably had the same loss.
 
 Features were computed for the associated images only, both NMS radii from one network pass; on 20 images of two sequences
 they were identical to the files of `getFeature.py`. The walking sequences were already on the computer; their ground
 truth files are identical to those on the TUM site.
+
+## Test of this branch (2026-12-28)
+
+From a fresh clone of the branch on the second computer: the image was built, `fetch_data.sh` downloaded the release and
+sitting_static, and the demo ran with `SEQS="sitting_static walking_static" REPS=1`:
+
+| Sequence | ORB-SLAM2 | DXSLAM | Limit | |
+| --- | --- | --- | --- | --- |
+| sitting_static | 0.0087 | 0.0059 | 0.0168 | ok |
+| walking_static | 0.391 | 0.170 | 0.0267 | not reproduced |
+
+It ends with `RESULT: FAIL` (1/5 cells, three sequences not run). Then two variants were built with
+`build_variant.sh` and run once on walking_static: aug2020 0.201 m, r27slow 0.0081 m (all frames tracked in both; the
+host was more loaded than before, about 24).
+After the test only this log was changed.
+
+Changes to the files since the first computer: `evaluate.py` also prints the median without the 90 % rule and one line per
+criterion (limits unchanged), `fetch_data.sh` accepts `SEQS`, and `build_variant.sh` has the variants `aug2020`, `slow`
+and `r27slow`.
